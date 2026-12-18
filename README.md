@@ -234,6 +234,19 @@ The honest XGBoost model relies on physically meaningful space-weather drivers �
 
 ![Feature Importance and May 2024 G5 Case Study](results/figures/05_feature_importance_and_may2024.png)
 
+### Probability Calibration & Threshold Selection
+
+Because class-weighted training (`scale_pos_weight` / `class_weight="balanced"`) optimizes **ranking**, raw output probabilities are severely overconfident. Fitting a **Platt (sigmoid) calibrator strictly on the Validation set** cuts XGBoost's Brier score nearly in half on the untouched 2024–2025 Test set:
+
+| Predictor (Time Test, 2024–2025) | Brier Score *(lower = better)* | Note |
+| --- | ---: | --- |
+| Constant prevalence baseline (`0.141`) | `0.1209` | Zero skill |
+| Logistic Regression (`class_weight="balanced"`) | `0.2287` | Overconfident without calibration |
+| XGBoost *(raw, `scale_pos_weight`)* | `0.1669` | Worse than constant baseline! |
+| **XGBoost *(Platt-calibrated on Val)*** | **`0.0841`** | **–49.6% vs raw · –30.4% vs baseline** |
+
+![Reliability Diagram and Threshold Selection Curve](results/figures/08_calibration_and_threshold_curve.png)
+
 ---
 
 ## 7. Repository Structure
@@ -299,7 +312,15 @@ python src/train_and_compare.py
 
 # 6. Generate supplementary confusion matrix and physics distribution plots
 python src/generate_readme_figures.py
+
+# 7. Run probability calibration and export demo predictions
+python src/calibration_analysis.py
+
+# 8. Launch the interactive Streamlit demo app
+streamlit run app/streamlit_app.py
 ```
+
+*(Note: `results/test_predictions.csv` is already committed, so you can launch `streamlit run app/streamlit_app.py` immediately after installing `requirements.txt` — or deploy it directly on Streamlit Community Cloud!)*
 
 *(On macOS/Linux, replace `py -3.11` with `python3` and `.\.venv\Scripts\activate` with `source .venv/bin/activate`.)*
 
@@ -324,10 +345,10 @@ python src/generate_readme_figures.py
 - [x] Baselines (Dummy, Persistence, Logistic Regression) + XGBoost
 - [x] **Core experiment:** Random split vs. strict time-based split leakage analysis
 - [x] Publication-grade figures, May 2024 G5 case study & confusion matrices
+- [x] Probability calibration (reliability diagrams + Brier score) & Val-to-Test threshold analysis
+- [x] Interactive **Streamlit** demo app (`app/streamlit_app.py`) for exploring events and testing 24h risk forecasts
 - [ ] Deep learning sequence model (**GRU / LSTM**) benchmarked on the exact same purge-gapped split
 - [ ] Rolling-origin / walk-forward cross-validation across multiple solar cycles (2000–2025)
-- [ ] Probability calibration (reliability diagrams + Brier score)
-- [ ] Interactive **Streamlit** demo app for exploring events and testing 24h risk forecasts
 - [ ] *(v2 stretch)* Multimodal **CNN branch** on NASA SDO magnetogram images
 
 ---

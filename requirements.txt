@@ -12,6 +12,8 @@ jupyter>=1.0
 # Data fetching
 requests>=2.31
 
-# Optional: uncomment when we reach these stages
-# torch>=2.2        # For GRU / LSTM / CNN models
-# streamlit>=1.35   # For the interactive demo app
+# Interactive demo app
+streamlit>=1.35
+
+# Optional: uncomment for deep learning (GRU / LSTM / CNN)
+# torch>=2.2

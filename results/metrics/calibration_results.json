@@ -1,0 +1,8 @@
+{
+  "baseline_brier": 0.12091635707862625,
+  "xgb_uncalibrated_brier": 0.1668504774570465,
+  "xgb_platt_calibrated_brier": 0.08409713208675385,
+  "logreg_balanced_brier": 0.22872438611306273,
+  "xgb_val_optimal_threshold": 0.5643434343434344,
+  "test_positive_rate": 0.14071787837219937
+}
