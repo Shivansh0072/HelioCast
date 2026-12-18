@@ -1,0 +1,17 @@
+# Core data & ML
+numpy>=1.26
+pandas>=2.1
+scikit-learn>=1.4
+xgboost>=2.0
+
+# Plotting & notebooks
+matplotlib>=3.8
+seaborn>=0.13
+jupyter>=1.0
+
+# Data fetching
+requests>=2.31
+
+# Optional: uncomment when we reach these stages
+# torch>=2.2        # For GRU / LSTM / CNN models
+# streamlit>=1.35   # For the interactive demo app
