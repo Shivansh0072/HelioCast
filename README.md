@@ -43,14 +43,24 @@ HelioCast/
 
 ## Roadmap
 - [x] Project setup & GitHub scaffold
-- [ ] Download & explore NASA OMNIWeb / NOAA SWPC dataset
-- [ ] Define storm target label (e.g., `Kp >= 5` within next 24h) & time-based splits
+- [x] Download & explore NASA OMNIWeb dataset (2014–2025, 105,192 hourly rows)
+- [x] Define storm target label (`Kp >= 5` within next 24h — 8.66% positive rate)
 - [ ] Feature engineering (lags, rolling stats, solar-wind `Bz` & speed features)
 - [ ] Baseline models + Gradient Boosting (XGBoost)
 - [ ] **Key experiment:** Random split vs. strict time-based split (TSS & PR-AUC)
 - [ ] *(Stretch)* Sequence model (GRU / LSTM)
 - [ ] *(Optional v2)* CNN branch on solar magnetogram images
-- [ ] Polish README with charts + build interactive Streamlit demo
+- [ ] Polish README with final charts + build interactive Streamlit demo
+
+---
+
+## Initial Data Exploration (2014–2025)
+- **105,192 hourly observations** spanning Solar Cycle 24, solar minimum (2020), and Solar Cycle 25 peak (2024–2025, including the May 2024 G5 storm: `Kp = 9.0`, `Dst = -406 nT`).
+- **Missing data:** ≤ 1.2% across all core features.
+- **Class imbalance:** Current-hour storms (`Kp >= 5`) occur **2.19%** of the time; our 24-hour forecast target is positive **8.66%** of the time.
+
+![Geomagnetic Activity Timeline](results/figures/01_storm_timeline.png)
+![Solar Cycle Storm Rate and Missingness](results/figures/02_solar_cycle_and_missingness.png)
 
 ---
 
