@@ -20,7 +20,7 @@
 | **Class Imbalance** | Current-hour storms: **2.19%** (`2,301` hrs) · Next-24h target: **8.66%** (`9,114` hrs) |
 | **Leakage Discovery** | Shuffling hourly data inflates XGBoost by **+0.314 TSS**, **+0.142 HSS**, **+0.190 PR-AUC**, and **+0.151 ROC-AUC** |
 | **PR-AUC Lift over Baseline** | Drops from **9.1× lift** (leaky random test, base `0.087`) to **4.3× lift** (honest time test, base `0.141`) |
-| **Honest Model Trade-off** | **LogReg** (`0.536` TSS, `0.618` PR-AUC, `0.846` Recall) edges out **XGBoost** (`0.517` TSS, `0.600` PR-AUC, `0.410` Precision, `0.406` HSS) under solar-cycle distribution shift |
+| **Honest Model Trade-off** | **LogReg** (`0.536` TSS, `0.618` PR-AUC, `0.846` Recall), **GRU 24h seq** (`0.525` TSS, `0.592` PR-AUC, `0.732` Recall), and **XGBoost** (`0.517` TSS, `0.600` PR-AUC, `0.410` Precision, `0.406` HSS) all cluster tightly on the honest test set |
 | **Extreme Event Test** | Untouched 2024–2025 test set includes the historic **May 2024 G5 Superstorm** (`Kp = 9.0`, `Dst = -406 nT`) |
 
 ---
@@ -205,9 +205,16 @@ All preprocessing (`SimpleImputer`, `StandardScaler`) is fit **strictly on Train
 | Dummy "No Storm" *(Time)* | 0.50 | — | 0.000 | 0.000 | 0.141 | 0.500 | 0.000 | 0.000 | 1.000 | 0.000 | **0.859** |
 | Persistence `Kp >= 5` *(Time)* | 0.50 | — | 0.279 | 0.393 | 0.362 | 0.640 | 0.284 | 0.920 | 0.996 | 0.433 | **0.896** |
 | **LogReg *(Time — Honest)*** | 0.54 | — | **0.536** | 0.310 | **0.618** | **0.860** | **0.846** | 0.309 | 0.689 | 0.452 | 0.711 |
+| **GRU 24h seq *(Time — Honest)*** | 0.52 | ep **2** | 0.525 | 0.372 | 0.592 | 0.834 | 0.732 | 0.368 | 0.794 | 0.489 | 0.785 |
 | **XGBoost *(Time — Honest)*** | 0.56 | **126** | 0.517 | **0.406** | 0.600 | 0.821 | 0.677 | **0.410** | **0.840** | **0.510** | 0.817 |
 | LogReg *(Random — Leaky)* | 0.48 | — | 0.525 | 0.308 | 0.510 | 0.844 | 0.701 | 0.275 | 0.824 | 0.395 | 0.814 |
 | XGBoost *(Random — Leaky)* | 0.41 | **499** | *0.831* | *0.548* | *0.790* | *0.973* | *0.944* | *0.441* | *0.886* | *0.601* | *0.891* |
+
+### Full Benchmark: Tabular vs. Sequence (GRU) vs. Leaky Random Split
+
+A compact 2-layer **PyTorch GRU** (`hidden_size=64`, `dropout=0.25`, `BCEWithLogitsLoss` with positive class weight) reads **raw 24-hour multivariate windows** (`26` base/physics features × `24` hours — *no hand-crafted rolling summaries*) inside each purge-gapped split (`17,473` test windows; first `23` hours inside the test split form the initial window). Early stopping halted at **epoch 2** (`val PR-AUC = 0.432`) as deeper training quickly memorized past storms — yet on the untouched 2024–2025 test set, the GRU **beat XGBoost on TSS (`0.525` vs `0.517`) and Recall (`0.732` vs `0.677`)**, landing right alongside LogReg (`0.536` TSS).
+
+![All Models Comparison: Tabular vs GRU vs Leaky Random](results/figures/09_all_models_comparison.png)
 
 ### Random Split vs. Strict Time-Based Split (The Core Finding)
 
@@ -316,11 +323,15 @@ python src/generate_readme_figures.py
 # 7. Run probability calibration and export demo predictions
 python src/calibration_analysis.py
 
-# 8. Launch the interactive Streamlit demo app
+# 8. (Optional) Train PyTorch GRU sequence model on raw 24h windows
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+python src/train_gru.py
+
+# 9. Launch the interactive Streamlit demo app
 streamlit run app/streamlit_app.py
 ```
 
-*(Note: `results/test_predictions.csv` is already committed, so you can launch `streamlit run app/streamlit_app.py` immediately after installing `requirements.txt` — or deploy it directly on Streamlit Community Cloud!)*
+*(Note: `results/test_predictions.csv` is already committed — with XGBoost, calibrated XGBoost, LogReg, and GRU predictions — so you can launch `streamlit run app/streamlit_app.py` immediately or deploy directly on **Streamlit Community Cloud** without needing PyTorch or the raw NASA archive!)*
 
 *(On macOS/Linux, replace `py -3.11` with `python3` and `.\.venv\Scripts\activate` with `source .venv/bin/activate`.)*
 
@@ -347,7 +358,7 @@ streamlit run app/streamlit_app.py
 - [x] Publication-grade figures, May 2024 G5 case study & confusion matrices
 - [x] Probability calibration (reliability diagrams + Brier score) & Val-to-Test threshold analysis
 - [x] Interactive **Streamlit** demo app (`app/streamlit_app.py`) for exploring events and testing 24h risk forecasts
-- [ ] Deep learning sequence model (**GRU / LSTM**) benchmarked on the exact same purge-gapped split
+- [x] Deep learning sequence model (**PyTorch GRU**) benchmarked on the exact same purge-gapped split
 - [ ] Rolling-origin / walk-forward cross-validation across multiple solar cycles (2000–2025)
 - [ ] *(v2 stretch)* Multimodal **CNN branch** on NASA SDO magnetogram images
 

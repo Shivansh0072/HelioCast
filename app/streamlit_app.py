@@ -85,6 +85,7 @@ model_choice = st.sidebar.selectbox(
         ("XGBoost (raw)", "xgb_prob"),
         ("XGBoost (Platt calibrated)", "xgb_prob_cal"),
         ("Logistic Regression (balanced)", "logreg_prob"),
+        ("GRU 24h sequence (PyTorch)", "gru_prob"),
     ],
     format_func=lambda x: x[0],
 )
@@ -94,6 +95,7 @@ recommended_thresholds = {
     "xgb_prob": float(round(cal_results.get("xgb_val_optimal_threshold", 0.56), 2)),
     "xgb_prob_cal": 0.18,
     "logreg_prob": 0.54,
+    "gru_prob": 0.52,
 }
 default_thr = recommended_thresholds[prob_col]
 threshold = st.sidebar.slider(
@@ -116,10 +118,16 @@ tab1, tab2, tab3 = st.tabs(
     ["📡 Event Explorer & Live Threshold", "⚠️ Leakage Experiment", "🎯 Calibration & Physics"]
 )
 
+if prob_col not in df.columns:
+    st.error(f"Column `{prob_col}` not found in `results/test_predictions.csv`.")
+    st.stop()
+
+eval_df = df.dropna(subset=[prob_col]).copy()
+
 # --- TAB 1: Interactive Event Explorer & Threshold Simulator ---
 with tab1:
     st.subheader("Live Threshold Impact on Untouched Test Set (2024–2025)")
-    m = compute_quick_metrics(df["storm_next_24h"].values, df[prob_col].values, threshold)
+    m = compute_quick_metrics(eval_df["storm_next_24h"].values, eval_df[prob_col].values, threshold)
 
     c1, c2, c3, c4, c5 = st.columns(5)
     c1.metric("TSS (Skill)", f"{m['tss']:+.3f}")
@@ -211,6 +219,7 @@ with tab2:
         st.dataframe(summary, use_container_width=True)
 
     for img_name, caption in [
+        ("09_all_models_comparison.png", "All Models Benchmark: Tabular vs. Sequence (GRU) vs. Leaky Random"),
         ("03_random_vs_time_leakage.png", "Random Split (Leaky) vs. Strict Time-Based Split (Honest)"),
         ("04_pr_curves_comparison.png", "Precision-Recall Curves with Binary Persistence Marker"),
         ("06_confusion_matrices.png", "Confusion Matrices: Raw Counts & Row-Normalized Percentages"),
