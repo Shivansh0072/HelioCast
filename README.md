@@ -64,4 +64,4 @@ pip install -r requirements.txt
 ---
 
 ## License
-MIT (feel free to add a `LICENSE` file if you want to publish it openly)
+This project is licensed under the [MIT License](LICENSE).
