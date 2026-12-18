@@ -6,6 +6,9 @@
 ![Data: NASA OMNI2](https://img.shields.io/badge/Data-NASA%20OMNI2%20(2014%E2%80%932025)-0B3D91?logo=nasa&logoColor=white)
 ![Model: XGBoost](https://img.shields.io/badge/Model-XGBoost%20%2B%20LogReg-2563EB)
 ![License: MIT](https://img.shields.io/badge/License-MIT-10B981)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Streamlit-FF4B4B?logo=streamlit&logoColor=white)](https://helio-cast.streamlit.app/)
+
+> **🚀 Live Interactive Demo:** **[helio-cast.streamlit.app](https://helio-cast.streamlit.app/)** — Explore the May 2024 G5 Superstorm, drag the alert threshold slider live, and compare XGBoost, Calibrated XGBoost, Logistic Regression, and PyTorch GRU on the untouched 2024–2025 test set.
 
 > **TL;DR:** HelioCast forecasts whether a **G1+ geomagnetic storm (`Kp >= 5`)** will occur within the **next 24 hours** using 12 years of hourly NASA solar-wind and geomagnetic data (**105,192 hours**, Solar Cycle 24 → Solar Cycle 25 peak). Its core contribution is **evaluation rigor**: on the exact same dataset, features, and XGBoost model, a naive **random train/test split** reports a fake **0.831 TSS** (`0.973` ROC-AUC), whereas a strict, **25-hour purge-gapped chronological split** reveals the honest score of **0.517 TSS** (`0.821` ROC-AUC) — exposing **+0.314 TSS of temporal data-leakage inflation**.
 
@@ -331,7 +334,7 @@ python src/train_gru.py
 streamlit run app/streamlit_app.py
 ```
 
-*(Note: `results/test_predictions.csv` is already committed — with XGBoost, calibrated XGBoost, LogReg, and GRU predictions — so you can launch `streamlit run app/streamlit_app.py` immediately or deploy directly on **Streamlit Community Cloud** without needing PyTorch or the raw NASA archive!)*
+*(Note: `results/test_predictions.csv` is already committed — with XGBoost, calibrated XGBoost, LogReg, and GRU predictions — so you can try the live app directly at [helio-cast.streamlit.app](https://helio-cast.streamlit.app/) or run `streamlit run app/streamlit_app.py` locally without PyTorch or the raw NASA archive!)*
 
 *(On macOS/Linux, replace `py -3.11` with `python3` and `.\.venv\Scripts\activate` with `source .venv/bin/activate`.)*
 
@@ -357,7 +360,7 @@ streamlit run app/streamlit_app.py
 - [x] **Core experiment:** Random split vs. strict time-based split leakage analysis
 - [x] Publication-grade figures, May 2024 G5 case study & confusion matrices
 - [x] Probability calibration (reliability diagrams + Brier score) & Val-to-Test threshold analysis
-- [x] Interactive **Streamlit** demo app (`app/streamlit_app.py`) for exploring events and testing 24h risk forecasts
+- [x] Interactive **Streamlit** demo app ([helio-cast.streamlit.app](https://helio-cast.streamlit.app/)) deployed live for exploring events and testing 24h risk forecasts
 - [x] Deep learning sequence model (**PyTorch GRU**) benchmarked on the exact same purge-gapped split
 - [ ] Rolling-origin / walk-forward cross-validation across multiple solar cycles (2000–2025)
 - [ ] *(v2 stretch)* Multimodal **CNN branch** on NASA SDO magnetogram images
