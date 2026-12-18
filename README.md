@@ -45,12 +45,31 @@ HelioCast/
 - [x] Project setup & GitHub scaffold
 - [x] Download & explore NASA OMNIWeb dataset (2014–2025, 105,192 hourly rows)
 - [x] Define storm target label (`Kp >= 5` within next 24h — 8.66% positive rate)
+- [x] Build honest evaluation framework (`TSS`, `HSS`, `PR-AUC`, strict time split with 24h purge gap)
 - [ ] Feature engineering (lags, rolling stats, solar-wind `Bz` & speed features)
 - [ ] Baseline models + Gradient Boosting (XGBoost)
 - [ ] **Key experiment:** Random split vs. strict time-based split (TSS & PR-AUC)
 - [ ] *(Stretch)* Sequence model (GRU / LSTM)
 - [ ] *(Optional v2)* CNN branch on solar magnetogram images
 - [ ] Polish README with final charts + build interactive Streamlit demo
+
+---
+
+## Evaluation Setup (Phase 3)
+Because strong storms are rare and evolve across the solar cycle, **HelioCast** uses a strict chronological split with **25-hour purge gaps** between splits (preventing any overlap across the 24h forecast window):
+
+| Split | Date Range | Rows | Storm Rate (`next 24h`) |
+| --- | --- | ---: | ---: |
+| **Train** | 2014-01-01 → 2021-12-31 | 70,128 | 6.84% |
+| **Validation** | 2022-01-02 → 2023-12-31 | 17,496 | 10.61% |
+| **Test** *(untouched)* | 2024-01-02 → 2025-12-30 | 17,496 | 14.07% |
+
+Trivial baselines on the Test set prove why **plain accuracy is misleading**:
+
+| Baseline | TSS | HSS | PR-AUC | Recall | Precision | Accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Always predict "No Storm" | 0.000 | 0.000 | 0.141 | 0.000 | 0.000 | **0.859** |
+| Persistence (`Kp_now >= 5`) | 0.279 | 0.393 | 0.362 | 0.284 | 0.920 | **0.896** |
 
 ---
 
