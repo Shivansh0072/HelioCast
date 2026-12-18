@@ -45,13 +45,37 @@ HelioCast/
 - [x] Project setup & GitHub scaffold
 - [x] Download & explore NASA OMNIWeb dataset (2014–2025, 105,192 hourly rows)
 - [x] Define storm target label (`Kp >= 5` within next 24h — 8.66% positive rate)
-- [x] Build honest evaluation framework (`TSS`, `HSS`, `PR-AUC`, strict time split with 24h purge gap)
-- [ ] Feature engineering (lags, rolling stats, solar-wind `Bz` & speed features)
-- [ ] Baseline models + Gradient Boosting (XGBoost)
-- [ ] **Key experiment:** Random split vs. strict time-based split (TSS & PR-AUC)
+- [x] Build honest evaluation framework (`TSS`, `HSS`, `PR-AUC`, strict time split with 25h purge gap)
+- [x] Feature engineering (94 strictly causal solar-wind & physics-coupling features)
+- [x] Baseline models + Gradient Boosting (XGBoost)
+- [x] **Key experiment:** Random split vs. strict time-based split (TSS & PR-AUC)
 - [ ] *(Stretch)* Sequence model (GRU / LSTM)
 - [ ] *(Optional v2)* CNN branch on solar magnetogram images
-- [ ] Polish README with final charts + build interactive Streamlit demo
+- [ ] Build interactive Streamlit demo app
+
+---
+
+## Core Results: Data Leakage vs. Honest Forecasting
+Same features, same XGBoost model—**only changing the train/test split** changes the apparent skill dramatically:
+
+| Model & Split | TSS | HSS | PR-AUC | Recall | Precision | Accuracy |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Dummy "No Storm" *(Time)* | 0.000 | 0.000 | 0.141 | 0.000 | 0.000 | **0.859** |
+| Persistence `Kp_now >= 5` *(Time)* | 0.279 | 0.393 | 0.362 | 0.284 | 0.920 | **0.896** |
+| LogReg *(Time — **Honest**)* | **0.536** | 0.310 | **0.618** | 0.846 | 0.309 | 0.711 |
+| XGBoost *(Time — **Honest**)* | 0.517 | **0.406** | 0.600 | 0.677 | **0.410** | 0.817 |
+| LogReg *(Random — Leaky)* | 0.525 | 0.308 | 0.510 | 0.701 | 0.275 | 0.814 |
+| **XGBoost *(Random — Leaky)*** | **0.831** | **0.548** | **0.790** | 0.944 | 0.441 | 0.891 |
+
+### Key Takeaways
+1. **Severe leakage inflation in high-capacity models:** Shuffling hourly data inflates XGBoost by **+0.314 TSS**, **+0.142 HSS**, and **+0.190 PR-AUC** because neighboring hours share near-identical solar-wind states and 23/24 of the same target window.
+2. **PR-AUC lift tells the same story:** Against each split's no-skill baseline (`0.141` Time Test vs. `0.087` Random Test), XGBoost drops from **9.1× lift** (leaky) to **4.3× lift** (honest).
+3. **Model capacity matters under distribution shift:** LogReg barely inflates under shuffling (`0.525` vs `0.536` TSS) and even edges out XGBoost on TSS/PR-AUC during the Solar Cycle 25 peak (`2024–2025`, where storm rate doubles from `6.84%` to `14.07%`).
+4. **Why plain accuracy lies:** Always predicting *"No Storm"* scores **85.9% accuracy** with **0.000 TSS**.
+
+![Random Split vs Time-Based Split Leakage Comparison](results/figures/03_random_vs_time_leakage.png)
+![Precision-Recall Curves Comparison](results/figures/04_pr_curves_comparison.png)
+![Feature Importance and May 2024 G5 Case Study](results/figures/05_feature_importance_and_may2024.png)
 
 ---
 

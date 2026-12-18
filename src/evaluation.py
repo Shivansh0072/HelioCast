@@ -178,27 +178,56 @@ def make_random_split(
     return train_df.copy(), val_df.copy(), test_df.copy()
 
 
-def plot_pr_curves(curves: Dict[str, Tuple[np.ndarray, np.ndarray]], out_path: Path, title: str = "Precision-Recall Curves") -> None:
+def plot_pr_curves(
+    curves: Dict[str, Tuple[np.ndarray, np.ndarray]],
+    out_path: Path,
+    title: str = "Precision-Recall Curves",
+    binary_markers: Dict[str, Tuple[np.ndarray, np.ndarray]] = None,
+    baseline_prevalences: Dict[str, float] = None,
+) -> None:
     """Plot multiple Precision-Recall curves with PR-AUC in the legend."""
     sns.set_theme(style="whitegrid", context="notebook")
-    fig, ax = plt.subplots(figsize=(7.5, 5.5))
+    fig, ax = plt.subplots(figsize=(7.8, 5.5))
 
     for label, (y_true, y_prob) in curves.items():
         precision, recall, _ = precision_recall_curve(y_true, y_prob)
         ap = average_precision_score(y_true, y_prob)
         ax.plot(recall, precision, linewidth=2.0, label=f"{label} (PR-AUC = {ap:.3f})")
 
-    # Baseline line (positive class prevalence of first curve)
-    first_y = next(iter(curves.values()))[0]
-    prevalence = float(np.mean(first_y))
-    ax.axhline(prevalence, color="#6b7280", linestyle="--", linewidth=1.2, label=f"No-skill baseline ({prevalence:.3f})")
+    if binary_markers:
+        for label, (y_true, y_pred_bin) in binary_markers.items():
+            m = compute_metrics(y_true, y_pred_bin, threshold=0.5)
+            ax.scatter(
+                [m["recall"]],
+                [m["precision"]],
+                marker="*",
+                s=190,
+                color="#dc2626",
+                zorder=5,
+                label=f"{label} (R={m['recall']:.2f}, P={m['precision']:.2f})",
+            )
+
+    if baseline_prevalences:
+        colors = ["#374151", "#9ca3af"]
+        for i, (bl_label, prev) in enumerate(baseline_prevalences.items()):
+            ax.axhline(
+                prev,
+                color=colors[i % len(colors)],
+                linestyle="--",
+                linewidth=1.2,
+                label=f"{bl_label} ({prev:.3f})",
+            )
+    else:
+        first_y = next(iter(curves.values()))[0]
+        prevalence = float(np.mean(first_y))
+        ax.axhline(prevalence, color="#6b7280", linestyle="--", linewidth=1.2, label=f"No-skill baseline ({prevalence:.3f})")
 
     ax.set_xlabel("Recall (Fraction of Real Storms Caught)")
     ax.set_ylabel("Precision (Fraction of Alerts That Were Real)")
     ax.set_title(title, fontweight="bold")
     ax.set_xlim(0, 1.0)
-    ax.set_ylim(0, 1.02)
-    ax.legend(loc="upper right", frameon=True, fontsize=9)
+    ax.set_ylim(0, 1.04)
+    ax.legend(loc="upper right", frameon=True, fontsize=8.5)
     plt.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=150)
